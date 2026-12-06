@@ -1,26 +1,42 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, CheckCircle2, Sparkles, XCircle } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Sparkles, XCircle } from 'lucide-react'
 import { Card, CardTitle, change, Filters, Kpi, MpDot, PageHeader, cn } from '../components/ui'
 import { MP_INFO, MP_LIST } from '../lib/data'
 import { money, moneyShort, pct } from '../lib/format'
 import { dailySeries, insights, margin, periodRange, prevRange, totals, totalsByMp, type Insight } from '../lib/metrics'
 import { useStore } from '../lib/store'
 
+const ACTION: Record<Insight['kind'], { to: string; label: [string, string] }> = {
+  price: { to: '/app/products', label: ['Бағаны тексеру', 'Проверить цену'] },
+  stock: { to: '/app/stock', label: ['Тапсырыс жоспары', 'План закупки'] },
+  returns: { to: '/app/orders', label: ['Себептерін көру', 'Смотреть причины'] },
+  best: { to: '/app/products', label: ['Тауарларды көру', 'Смотреть товары'] },
+}
+
+const TONE_STYLE = {
+  red: { icon: XCircle, bar: 'bg-rose-500', chip: 'text-rose-500 bg-rose-50' },
+  yellow: { icon: AlertTriangle, bar: 'bg-amber-400', chip: 'text-amber-600 bg-amber-50' },
+  green: { icon: CheckCircle2, bar: 'bg-emerald-500', chip: 'text-emerald-600 bg-emerald-50' },
+}
+
 export function InsightItem({ i }: { i: Insight }) {
-  const Icon = i.tone === 'red' ? XCircle : i.tone === 'yellow' ? AlertTriangle : CheckCircle2
+  const { t } = useStore()
+  const s = TONE_STYLE[i.tone]
+  const a = ACTION[i.kind]
   return (
-    <div className="flex gap-3 rounded-xl border border-slate-100 bg-slate-50/60 p-3">
-      <Icon
-        className={cn(
-          'mt-0.5 h-5 w-5 shrink-0',
-          i.tone === 'red' ? 'text-rose-500' : i.tone === 'yellow' ? 'text-amber-500' : 'text-emerald-500',
-        )}
-      />
-      <div>
+    <div className="relative flex gap-3 overflow-hidden rounded-xl border border-slate-100 bg-white p-3 pl-4">
+      <span className={cn('absolute inset-y-0 left-0 w-1', s.bar)} />
+      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', s.chip)}>
+        <s.icon className="h-4.5 w-4.5" />
+      </span>
+      <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">{i.title}</div>
         <div className="mt-0.5 text-sm text-slate-600">{i.text}</div>
+        <Link to={a.to} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
+          {t(...a.label)} <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
     </div>
   )
@@ -60,7 +76,7 @@ export default function Dashboard() {
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Kpi label={profitLabel} value={money(cur.profit)} delta={change(cur.profit, prev.profit)} accent={cur.profit >= 0 ? 'green' : 'red'} />
+        <Kpi highlight label={profitLabel} value={money(cur.profit)} delta={change(cur.profit, prev.profit)} accent={cur.profit >= 0 ? 'green' : 'red'} />
         <Kpi label={revenueLabel} value={money(cur.revenue)} delta={change(cur.revenue, prev.revenue)} hint={`${cur.units} ${t('дана', 'шт.')}`} />
         <Kpi label={t('Маржа', 'Маржа')} value={pct(margin(cur))} hint={`${t('бұрын', 'ранее')} ${pct(margin(prev))}`} />
         <Kpi label={t('Салық қоры', 'Резерв на налог')} value={money(cur.tax)} hint={t(`түсімнің ${pct(ctx.taxRate, 0)}`, `${pct(ctx.taxRate, 0)} от выручки`)} />

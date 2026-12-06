@@ -9,13 +9,13 @@ export function cn(...c: (string | false | null | undefined)[]) {
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5', className)}>{children}</div>
+  return <div className={cn('min-w-0 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgb(15_23_42/0.04)] sm:p-5', className)}>{children}</div>
 }
 
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h3 className="text-sm font-semibold text-slate-700">{children}</h3>
+      <h3 className="text-sm font-semibold text-slate-800">{children}</h3>
       {right}
     </div>
   )
@@ -77,15 +77,25 @@ export function Filters({ period = true }: { period?: boolean }) {
   )
 }
 
-export function LangSwitch() {
+export function LangSwitch({ dark }: { dark?: boolean }) {
   const { lang, setLang } = useStore()
   return (
-    <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+    <div className={cn('inline-flex rounded-lg p-0.5 text-xs font-semibold', dark ? 'bg-white/10' : 'bg-slate-100')}>
       {(['kk', 'ru'] as const).map((l) => (
         <button
           key={l}
           onClick={() => setLang(l)}
-          className={cn('rounded-md px-2 py-1 transition', lang === l ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800')}
+          aria-pressed={lang === l}
+          className={cn(
+            'rounded-md px-2 py-1 transition',
+            lang === l
+              ? dark
+                ? 'bg-white text-ink'
+                : 'bg-white text-slate-900 shadow-sm'
+              : dark
+                ? 'text-white/60 hover:text-white'
+                : 'text-slate-500 hover:text-slate-800',
+          )}
         >
           {l === 'kk' ? 'Қаз' : 'Рус'}
         </button>
@@ -106,12 +116,17 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   )
 }
 
-export function Delta({ value, inverse }: { value: number; inverse?: boolean }) {
+export function Delta({ value, inverse, dark }: { value: number; inverse?: boolean; dark?: boolean }) {
   if (!isFinite(value)) return null
   const good = inverse ? value < 0 : value >= 0
   const Icon = value >= 0 ? ArrowUpRight : ArrowDownRight
   return (
-    <span className={cn('inline-flex items-center gap-0.5 text-xs font-semibold', good ? 'text-emerald-600' : 'text-rose-600')}>
+    <span
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-semibold',
+        good ? (dark ? 'bg-emerald-400/15 text-emerald-300' : 'bg-emerald-50 text-emerald-700') : dark ? 'bg-rose-400/15 text-rose-300' : 'bg-rose-50 text-rose-700',
+      )}
+    >
       <Icon className="h-3.5 w-3.5" />
       {Math.abs(value * 100).toFixed(1)}%
     </span>
@@ -124,30 +139,37 @@ export function Kpi({
   delta,
   hint,
   accent,
+  highlight,
 }: {
   label: string
   value: string
   delta?: number
   hint?: string
   accent?: 'green' | 'red'
+  highlight?: boolean
 }) {
   return (
-    <Card>
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</div>
+    <div
+      className={cn(
+        'relative min-w-0 overflow-hidden rounded-2xl border p-4 sm:p-5',
+        highlight ? 'border-transparent bg-ink text-white shadow-lg shadow-slate-900/10' : 'border-slate-200/80 bg-white shadow-[0_1px_2px_rgb(15_23_42/0.04)]',
+      )}
+    >
+      {highlight && <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/30 blur-2xl" />}
+      <div className={cn('relative text-xs font-medium uppercase tracking-wide', highlight ? 'text-slate-400' : 'text-slate-500')}>{label}</div>
       <div
         className={cn(
-          'mt-2 whitespace-nowrap text-lg font-bold tabular-nums tracking-tight sm:text-2xl xl:text-3xl',
-          accent === 'green' && 'text-emerald-600',
-          accent === 'red' && 'text-rose-600',
+          'relative mt-2 whitespace-nowrap text-lg font-bold tabular-nums tracking-tight sm:text-2xl xl:text-3xl',
+          highlight ? (accent === 'red' ? 'text-rose-300' : 'text-lime') : accent === 'green' ? 'text-emerald-600' : accent === 'red' && 'text-rose-600',
         )}
       >
         {value}
       </div>
-      <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-        {delta !== undefined && <Delta value={delta} />}
+      <div className={cn('relative mt-1.5 flex items-center gap-2 text-xs', highlight ? 'text-slate-400' : 'text-slate-500')}>
+        {delta !== undefined && <Delta value={delta} dark={highlight} />}
         {hint}
       </div>
-    </Card>
+    </div>
   )
 }
 

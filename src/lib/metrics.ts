@@ -198,6 +198,7 @@ export function recommendedPrice(p: Product, mp: MP, taxRate: number, target = 0
 export type Tone = 'red' | 'yellow' | 'green'
 export interface Insight {
   tone: Tone
+  kind: 'price' | 'stock' | 'returns' | 'best'
   title: string
   text: string
   mp?: MP
@@ -220,6 +221,7 @@ export function insights(ctx: Ctx): Insight[] {
         const price = money(p.listings[mp]!.price)
         out.push({
           tone: m < 0 ? 'red' : 'yellow',
+          kind: 'price',
           mp,
           title: m < 0 ? t(`${name} минусқа кетті`, `${name}: в минусе`) : t(`${name} маржасы төмен`, `${name}: низкая маржа`),
           text: t(
@@ -239,6 +241,7 @@ export function insights(ctx: Ctx): Insight[] {
     const days = Math.max(1, Math.round(s.daysLeft))
     out.push({
       tone: s.daysLeft <= 3 ? 'red' : 'yellow',
+      kind: 'stock',
       title: t(`«${name}» ${days} күнде таусылады`, `«${name}»: запас закончится через ${days} дн.`),
       text: t(
         `Қоймада ${s.stock} дана қалды, күніне ~${s.velocity.toFixed(1)} дана сатылады. Бір айға жету үшін ${need} дана тапсырыс беріңіз.`,
@@ -259,6 +262,7 @@ export function insights(ctx: Ctx): Insight[] {
       const why = reason ? reasonText(reason.reason, ctx.lang) : ''
       out.push({
         tone: 'yellow',
+        kind: 'returns',
         mp,
         title: t(`${name} жиі қайтарылады`, `${name}: частые возвраты`),
         text: t(
@@ -274,6 +278,7 @@ export function insights(ctx: Ctx): Insight[] {
   if (best) {
     out.push({
       tone: 'green',
+      kind: 'best',
       title: t(`Апта көшбасшысы: «${pname(best.product, ctx.lang)}»`, `Лидер недели: «${pname(best.product, ctx.lang)}»`),
       text: t(
         `7 күнде ${money(best.t.profit)} таза пайда әкелді (маржа ${pct(best.margin)}). Жарнама бюджетін осы тауарға бағыттаңыз.`,

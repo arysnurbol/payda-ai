@@ -1,7 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0a0f1c;
+  --color-ink-2: #121a2b;
+  --color-lime: #c8f169;
 }
 
 html {
@@ -10,4 +13,50 @@ html {
 
 body {
   @apply bg-slate-50 text-slate-900 antialiased;
+  font-feature-settings: "tnum" 0;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 sm:text-base;
+  }
+  .btn-sm {
+    @apply px-3.5 py-2 text-sm sm:text-sm;
+  }
+  .btn-primary {
+    @apply bg-emerald-500 text-white shadow-lg shadow-emerald-500/25 hover:bg-emerald-600 focus-visible:ring-emerald-500/30;
+  }
+  .btn-dark {
+    @apply bg-ink text-white hover:bg-slate-800 focus-visible:ring-slate-900/20;
+  }
+  .btn-ghost {
+    @apply bg-white text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50 focus-visible:ring-slate-300;
+  }
+  .btn-ghost-dark {
+    @apply bg-white/5 text-white ring-1 ring-white/15 hover:bg-white/10 focus-visible:ring-white/30;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-emerald-600;
+  }
+  .h2 {
+    @apply text-3xl font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1];
+  }
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.animate-float {
+  animation: float-y 6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-float { animation: none; }
+  html { scroll-behavior: auto; }
 }
