@@ -19,7 +19,7 @@ export function Logo({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn('flex items-center gap-2 font-extrabold tracking-tight', className)}>
       <img src="/favicon.svg" alt="" className="h-7 w-7" />
-      Payda
+      Payda <span className="text-emerald-600">AI</span>
     </Link>
   )
 }

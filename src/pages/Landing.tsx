@@ -111,6 +111,8 @@ const COMPARE: [Pair, boolean][] = [
   [['Толық қазақ тілінде', 'Полностью на казахском и русском'], false],
 ]
 
+const TELEGRAM = 'https://t.me/nuboao'
+
 const plans = (t: T) => [
   {
     name: t('Старт', 'Старт'),
@@ -194,6 +196,7 @@ export default function Landing() {
             <a href="#features" className="hover:text-slate-900">{t('Мүмкіндіктер', 'Возможности')}</a>
             <a href="#how" className="hover:text-slate-900">{how}</a>
             <a href="#pricing" className="hover:text-slate-900">{t('Баға', 'Цены')}</a>
+            <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="hover:text-slate-900">{t('Байланыс', 'Контакты')}</a>
           </nav>
           <div className="flex items-center gap-2">
             <LangSwitch />
@@ -216,8 +219,8 @@ export default function Landing() {
           </h1>
           <p className="mt-5 max-w-xl text-lg text-slate-600">
             {t(
-              'Payda сатылымдарыңызды біріктіріп, комиссияны, логистиканы, қайтарымды және салықты шегереді. AI-көмекші қай тауар минусқа кеткенін, қайсысы таусылатынын күн сайын ескертеді.',
-              'Payda объединяет ваши продажи и вычитает комиссию, логистику, возвраты и налог. AI-помощник каждый день предупреждает, какой товар ушёл в минус и какой скоро закончится.',
+              'Payda AI сатылымдарыңызды біріктіріп, комиссияны, логистиканы, қайтарымды және салықты шегереді. AI-көмекші қай тауар минусқа кеткенін, қайсысы таусылатынын күн сайын ескертеді.',
+              'Payda AI объединяет ваши продажи и вычитает комиссию, логистику, возвраты и налог. AI-помощник каждый день предупреждает, какой товар ушёл в минус и какой скоро закончится.',
             )}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -308,7 +311,7 @@ export default function Landing() {
           <div className="grid grid-cols-[1fr_90px_90px] bg-slate-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid-cols-[1fr_120px_120px]">
             <span />
             <span className="text-center">{t('Кабинет', 'Кабинет')}</span>
-            <span className="text-center text-emerald-700">Payda</span>
+            <span className="text-center text-emerald-700">Payda AI</span>
           </div>
           {COMPARE.map(([label, cabinet]) => (
             <div key={label[0]} className="grid grid-cols-[1fr_90px_90px] items-center border-t border-slate-100 px-4 py-3 text-sm sm:grid-cols-[1fr_120px_120px]">
@@ -358,12 +361,19 @@ export default function Landing() {
       <section className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-20">
         <h2 className="text-3xl font-bold tracking-tight">{t('Ертең таңертең нақты пайдаңызды біліңіз', 'Узнайте свою реальную прибыль уже завтра утром')}</h2>
         <p className="mt-3 text-slate-600">{t('Демо-деректермен қазір көріңіз: тіркелудің қажеті жоқ.', 'Посмотрите прямо сейчас на демо-данных: регистрация не нужна.')}</p>
-        <Link to="/app" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700">
-          {demo} <ArrowRight className="h-4 w-4" />
-        </Link>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/app" className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 font-semibold text-white hover:bg-emerald-700">
+            {demo} <ArrowRight className="h-4 w-4" />
+          </Link>
+          <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl px-6 py-3 font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50">
+            <MessageCircle className="h-4 w-4" /> {t('Telegram-ға жазу', 'Написать в Telegram')}
+          </a>
+        </div>
       </section>
 
-      <footer className="border-t border-slate-100 py-8 text-center text-sm text-slate-400">© 2026 Payda · {t('Қазақстанда жасалған', 'Сделано в Казахстане')}</footer>
+      <footer className="border-t border-slate-100 py-8 text-center text-sm text-slate-400">© 2026 Payda AI · {t('Қазақстанда жасалған', 'Сделано в Казахстане')} ·{' '}
+        <a href={TELEGRAM} target="_blank" rel="noopener noreferrer" className="text-slate-500 hover:text-slate-900">Telegram: @nuboao</a>
+      </footer>
     </div>
   )
 }

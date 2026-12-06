@@ -54,8 +54,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang
     document.title =
       lang === 'ru'
-        ? 'Payda — AI-дашборд для продавцов Kaspi, WB, Ozon'
-        : 'Payda — Kaspi, WB, Ozon сатушыларына арналған AI-дашборд'
+        ? 'Payda AI — дашборд для продавцов Kaspi, WB, Ozon'
+        : 'Payda AI — Kaspi, WB, Ozon сатушыларына арналған дашборд'
   }, [lang])
 
   const ctx = useMemo<Ctx>(() => {
