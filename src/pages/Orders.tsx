@@ -4,11 +4,12 @@ import { Check, Sparkles } from 'lucide-react'
 import { Card, CardTitle, Filters, MpDot, PageHeader, cn } from '../components/ui'
 import { MP_INFO, MP_LIST } from '../lib/data'
 import { money, pct } from '../lib/format'
+import { pname, reasonText } from '../lib/i18n'
 import { periodRange, returnRate, topReasons, totalsByMp } from '../lib/metrics'
 import { useStore } from '../lib/store'
 
 export default function Orders() {
-  const { ctx, mp, period } = useStore()
+  const { ctx, mp, period, t, lang } = useStore()
   const [packed, setPacked] = useState<Set<string>>(new Set())
 
   const fresh = useMemo(
@@ -16,7 +17,10 @@ export default function Orders() {
     [ctx, mp],
   )
   const byMp = useMemo(() => totalsByMp(ctx, periodRange(period)), [ctx, period])
-  const reasons = useMemo(() => topReasons(ctx, periodRange(period), undefined, mp).slice(0, 6), [ctx, mp, period])
+  const reasons = useMemo(
+    () => topReasons(ctx, periodRange(period), undefined, mp).slice(0, 6).map((r) => ({ ...r, label: reasonText(r.reason, lang) })),
+    [ctx, mp, period, lang],
+  )
 
   const togglePacked = (id: string) =>
     setPacked((s) => {
@@ -31,26 +35,31 @@ export default function Orders() {
 
   return (
     <>
-      <PageHeader title="Тапсырыстар мен қайтарулар" subtitle="Үш маркетплейстің тапсырыстары бір лентада">
+      <PageHeader
+        title={t('Тапсырыстар мен қайтарулар', 'Заказы и возвраты')}
+        subtitle={t('Үш маркетплейстің тапсырыстары бір лентада', 'Заказы трёх маркетплейсов в одной ленте')}
+      >
         <Filters />
       </PageHeader>
 
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         <Card>
-          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Қаптауға дайын</div>
+          <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{t('Қаптауға дайын', 'К упаковке')}</div>
           <div className="mt-2 text-3xl font-bold tabular-nums">{left}</div>
-          <div className="mt-1 text-xs text-slate-500">{fresh.length - left} қапталды</div>
+          <div className="mt-1 text-xs text-slate-500">
+            {fresh.length - left} {t('қапталды', 'упаковано')}
+          </div>
         </Card>
         {MP_LIST.map((m) => {
-          const t = byMp[m]
+          const tot = byMp[m]
           return (
             <Card key={m}>
               <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-slate-500">
-                <MpDot mp={m} /> {MP_INFO[m].short}: сатып алу пайызы
+                <MpDot mp={m} /> {MP_INFO[m].short}: {t('сатып алу пайызы', 'процент выкупа')}
               </div>
-              <div className="mt-2 text-3xl font-bold tabular-nums">{t.units + t.returnedUnits ? pct(1 - returnRate(t), 0) : '—'}</div>
+              <div className="mt-2 text-3xl font-bold tabular-nums">{tot.units + tot.returnedUnits ? pct(1 - returnRate(tot), 0) : '—'}</div>
               <div className="mt-1 text-xs text-slate-500">
-                {t.returnedUnits} қайтарым · {money(t.returns)} ақы
+                {tot.returnedUnits} {t('қайтарым', 'возвратов')} · {money(tot.returns)} {t('ақы', 'сборы')}
               </div>
             </Card>
           )
@@ -59,7 +68,7 @@ export default function Orders() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card className="lg:col-span-3">
-          <CardTitle>Жаңа тапсырыстар</CardTitle>
+          <CardTitle>{t('Жаңа тапсырыстар', 'Новые заказы')}</CardTitle>
           <div className="max-h-[480px] divide-y divide-slate-100 overflow-y-auto">
             {fresh.map((o) => {
               const p = ctx.byId.get(o.productId)!
@@ -69,7 +78,7 @@ export default function Orders() {
                   <span
                     role="checkbox"
                     aria-checked={done}
-                    aria-label="Қапталды"
+                    aria-label={t('Қапталды', 'Упаковано')}
                     className={cn(
                       'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border',
                       done ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300',
@@ -80,28 +89,30 @@ export default function Orders() {
                   <MpDot mp={o.mp} />
                   <div className="min-w-0 flex-1">
                     <div className={cn('truncate text-sm font-medium', done && 'line-through')}>
-                      {p.name} {o.qty > 1 && <span className="text-slate-500">×{o.qty}</span>}
+                      {pname(p, lang)} {o.qty > 1 && <span className="text-slate-500">×{o.qty}</span>}
                     </div>
                     <div className="text-xs text-slate-400">
-                      {o.id} · {o.day === 0 ? 'бүгін' : 'кеше'}
+                      {o.id} · {o.day === 0 ? t('бүгін', 'сегодня') : t('кеше', 'вчера')}
                     </div>
                   </div>
                   <div className="text-sm font-semibold tabular-nums">{money(o.price * o.qty)}</div>
                 </div>
               )
             })}
-            {fresh.length === 0 && <p className="py-8 text-center text-sm text-slate-500">Жаңа тапсырыс жоқ</p>}
+            {fresh.length === 0 && <p className="py-8 text-center text-sm text-slate-500">{t('Жаңа тапсырыс жоқ', 'Новых заказов нет')}</p>}
           </div>
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardTitle>Қайтару себептері</CardTitle>
+          <CardTitle>{t('Қайтару себептері', 'Причины возвратов')}</CardTitle>
           {topReason && (
             <div className="mb-3 flex gap-2 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
               <span>
-                AI талдауы: қайтарымдардың ең жиі себебі «{topReason.reason}». Киім мен аяқ киім карточкаларына өлшем кестесін қосыңыз,
-                электроникада қаптаманы тексеріңіз.
+                {t(
+                  `AI талдауы: қайтарымдардың ең жиі себебі «${topReason.label}». Киім мен аяқ киім карточкаларына өлшем кестесін қосыңыз, электроникада қаптаманы тексеріңіз.`,
+                  `AI-анализ: самая частая причина возвратов «${topReason.label}». Добавьте размерную сетку в карточки одежды и обуви, проверьте упаковку электроники.`,
+                )}
               </span>
             </div>
           )}
@@ -109,8 +120,8 @@ export default function Orders() {
             <ResponsiveContainer>
               <BarChart data={reasons} layout="vertical" margin={{ left: 10, right: 16 }}>
                 <XAxis type="number" hide />
-                <YAxis type="category" dataKey="reason" width={130} tick={{ fontSize: 11, fill: '#475569' }} tickLine={false} axisLine={false} />
-                <Tooltip formatter={(v) => [`${v} дана`, 'Қайтарым']} cursor={{ fill: '#f8fafc' }} />
+                <YAxis type="category" dataKey="label" width={130} tick={{ fontSize: 11, fill: '#475569' }} tickLine={false} axisLine={false} />
+                <Tooltip formatter={(v) => [`${v} ${t('дана', 'шт.')}`, t('Қайтарым', 'Возвраты')]} cursor={{ fill: '#f8fafc' }} />
                 <Bar isAnimationActive={false} dataKey="count" fill="#fb7185" radius={[0, 6, 6, 0]} barSize={16} />
               </BarChart>
             </ResponsiveContainer>

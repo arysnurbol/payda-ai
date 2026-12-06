@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { generateOrders, PRODUCTS, type MP } from './data'
+import { translator, type Lang, type T } from './i18n'
 import type { Ctx, MpFilter, Period } from './metrics'
 
 interface Settings {
@@ -17,6 +18,7 @@ const DEFAULTS: Settings = {
 }
 
 const KEY = 'payda-settings-v1'
+const LANG_KEY = 'payda-lang'
 const ORDERS = generateOrders(PRODUCTS)
 
 interface Store {
@@ -27,6 +29,9 @@ interface Store {
   setMp: (mp: MpFilter) => void
   period: Period
   setPeriod: (p: Period) => void
+  lang: Lang
+  setLang: (l: Lang) => void
+  t: T
 }
 
 const StoreContext = createContext<Store | null>(null)
@@ -41,13 +46,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   })
   const [mp, setMp] = useState<MpFilter>('all')
   const [period, setPeriod] = useState<Period>('7d')
+  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(LANG_KEY) === 'ru' ? 'ru' : 'kk'))
 
   useEffect(() => localStorage.setItem(KEY, JSON.stringify(settings)), [settings])
+  useEffect(() => {
+    localStorage.setItem(LANG_KEY, lang)
+    document.documentElement.lang = lang
+    document.title =
+      lang === 'ru'
+        ? 'Payda — AI-дашборд для продавцов Kaspi, WB, Ozon'
+        : 'Payda — Kaspi, WB, Ozon сатушыларына арналған AI-дашборд'
+  }, [lang])
 
   const ctx = useMemo<Ctx>(() => {
     const products = PRODUCTS.map((p) => ({ ...p, cost: settings.costOverrides[p.id] ?? p.cost }))
-    return { products, byId: new Map(products.map((p) => [p.id, p])), orders: ORDERS, taxRate: settings.taxRate }
-  }, [settings.costOverrides, settings.taxRate])
+    return { products, byId: new Map(products.map((p) => [p.id, p])), orders: ORDERS, taxRate: settings.taxRate, lang }
+  }, [settings.costOverrides, settings.taxRate, lang])
 
   const value: Store = {
     ctx,
@@ -57,6 +71,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setMp,
     period,
     setPeriod,
+    lang,
+    setLang,
+    t: translator(lang),
   }
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>
 }

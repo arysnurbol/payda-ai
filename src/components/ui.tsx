@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { MP_INFO, MP_LIST, type MP } from '../lib/data'
-import { PERIODS } from '../lib/metrics'
+import { periods } from '../lib/metrics'
 import { useStore } from '../lib/store'
 
 export function cn(...c: (string | false | null | undefined)[]) {
@@ -60,7 +60,7 @@ export function Filters({ period = true }: { period?: boolean }) {
         value={s.mp}
         onChange={s.setMp}
         options={[
-          { value: 'all', label: 'Барлығы' },
+          { value: 'all', label: s.t('Барлығы', 'Все') },
           ...MP_LIST.map((mp) => ({
             value: mp,
             label: (
@@ -72,7 +72,24 @@ export function Filters({ period = true }: { period?: boolean }) {
           })),
         ]}
       />
-      {period && <Segmented value={s.period} onChange={s.setPeriod} options={PERIODS} />}
+      {period && <Segmented value={s.period} onChange={s.setPeriod} options={periods(s.t)} />}
+    </div>
+  )
+}
+
+export function LangSwitch() {
+  const { lang, setLang } = useStore()
+  return (
+    <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-semibold">
+      {(['kk', 'ru'] as const).map((l) => (
+        <button
+          key={l}
+          onClick={() => setLang(l)}
+          className={cn('rounded-md px-2 py-1 transition', lang === l ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800')}
+        >
+          {l === 'kk' ? 'Қаз' : 'Рус'}
+        </button>
+      ))}
     </div>
   )
 }

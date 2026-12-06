@@ -1,15 +1,16 @@
 import { MP_INFO, MP_LIST, type MP, type Order, type Product } from './data'
 import { money, pct } from './format'
+import { pname, reasonText, translator, type Lang, type T } from './i18n'
 
 export type MpFilter = 'all' | MP
 export type Period = 'today' | 'yesterday' | '7d' | '30d'
 export type Range = [from: number, to: number] // күн офсеті, екі жағы да қоса
 
-export const PERIODS: { value: Period; label: string }[] = [
-  { value: 'today', label: 'Бүгін' },
-  { value: 'yesterday', label: 'Кеше' },
-  { value: '7d', label: '7 күн' },
-  { value: '30d', label: 'Ай' },
+export const periods = (t: T): { value: Period; label: string }[] => [
+  { value: 'today', label: t('Бүгін', 'Сегодня') },
+  { value: 'yesterday', label: t('Кеше', 'Вчера') },
+  { value: '7d', label: t('7 күн', '7 дней') },
+  { value: '30d', label: t('Ай', 'Месяц') },
 ]
 
 export function periodRange(p: Period): Range {
@@ -26,6 +27,7 @@ export interface Ctx {
   byId: Map<string, Product>
   orders: Order[]
   taxRate: number
+  lang: Lang
 }
 
 export interface Totals {
@@ -203,21 +205,27 @@ export interface Insight {
 
 export function insights(ctx: Ctx): Insight[] {
   const out: Insight[] = []
+  const t = translator(ctx.lang)
 
   // 1. Минусқа кеткен немесе маржасы төмен тауарлар (соңғы 14 күн).
   for (const p of ctx.products) {
     for (const mp of MP_LIST) {
       if (!p.listings[mp]) continue
-      const t = totals(ctx, mp, [0, 13], p.id)
-      if (t.revenue === 0) continue
-      const m = margin(t)
+      const tot = totals(ctx, mp, [0, 13], p.id)
+      if (tot.revenue === 0) continue
+      const m = margin(tot)
       if (m < 0.05) {
         const rec = recommendedPrice(p, mp, ctx.taxRate)
+        const name = `${MP_INFO[mp].short}: «${pname(p, ctx.lang)}»`
+        const price = money(p.listings[mp]!.price)
         out.push({
           tone: m < 0 ? 'red' : 'yellow',
           mp,
-          title: m < 0 ? `${MP_INFO[mp].short}: «${p.name}» минусқа кетті` : `${MP_INFO[mp].short}: «${p.name}» маржасы төмен`,
-          text: `Маржа ${pct(m)}, 14 күндегі пайда ${money(t.profit)}. Бағаны ${money(p.listings[mp]!.price)}-ден ${money(rec)}-ге көтеру ұсынылады (мақсат: 10% маржа).`,
+          title: m < 0 ? t(`${name} минусқа кетті`, `${name}: в минусе`) : t(`${name} маржасы төмен`, `${name}: низкая маржа`),
+          text: t(
+            `Маржа ${pct(m)}, 14 күндегі пайда ${money(tot.profit)}. Бағаны ${price}-ден ${money(rec)}-ге көтеру ұсынылады (мақсат: 10% маржа).`,
+            `Маржа ${pct(m)}, прибыль за 14 дней ${money(tot.profit)}. Рекомендуем поднять цену с ${price} до ${money(rec)} (цель: маржа 10%).`,
+          ),
         })
       }
     }
@@ -227,10 +235,15 @@ export function insights(ctx: Ctx): Insight[] {
   for (const s of stockRows(ctx)) {
     if (s.daysLeft > 7) continue
     const need = Math.max(0, Math.ceil(s.velocity * 30 - s.stock))
+    const name = pname(s.product, ctx.lang)
+    const days = Math.max(1, Math.round(s.daysLeft))
     out.push({
       tone: s.daysLeft <= 3 ? 'red' : 'yellow',
-      title: `«${s.product.name}» ${Math.max(1, Math.round(s.daysLeft))} күнде таусылады`,
-      text: `Қоймада ${s.stock} дана қалды, күніне ~${s.velocity.toFixed(1)} дана сатылады. Бір айға жету үшін ${need} дана тапсырыс беріңіз.`,
+      title: t(`«${name}» ${days} күнде таусылады`, `«${name}»: запас закончится через ${days} дн.`),
+      text: t(
+        `Қоймада ${s.stock} дана қалды, күніне ~${s.velocity.toFixed(1)} дана сатылады. Бір айға жету үшін ${need} дана тапсырыс беріңіз.`,
+        `На складе ${s.stock} шт., продаётся ~${s.velocity.toFixed(1)} шт. в день. Чтобы хватило на месяц, закажите ${need} шт.`,
+      ),
     })
   }
 
@@ -238,15 +251,20 @@ export function insights(ctx: Ctx): Insight[] {
   for (const p of ctx.products) {
     for (const mp of MP_LIST) {
       if (!p.listings[mp]) continue
-      const t = totals(ctx, mp, [0, 29], p.id)
-      const rr = returnRate(t)
-      if (rr < 0.18 || t.returnedUnits < 5) continue
+      const tot = totals(ctx, mp, [0, 29], p.id)
+      const rr = returnRate(tot)
+      if (rr < 0.18 || tot.returnedUnits < 5) continue
       const reason = topReasons(ctx, [0, 29], p.id, mp)[0]
+      const name = `${MP_INFO[mp].short}: «${pname(p, ctx.lang)}»`
+      const why = reason ? reasonText(reason.reason, ctx.lang) : ''
       out.push({
         tone: 'yellow',
         mp,
-        title: `${MP_INFO[mp].short}: «${p.name}» жиі қайтарылады`,
-        text: `Қайтарым ${pct(rr, 0)}. Негізгі себеп: «${reason?.reason}» (${reason?.count} рет). Карточкадағы өлшем кестесін тексеріңіз.`,
+        title: t(`${name} жиі қайтарылады`, `${name}: частые возвраты`),
+        text: t(
+          `Қайтарым ${pct(rr, 0)}. Негізгі себеп: «${why}» (${reason?.count} рет). Карточкадағы өлшем кестесін тексеріңіз.`,
+          `Возвраты ${pct(rr, 0)}. Главная причина: «${why}» (${reason?.count} раз). Проверьте размерную сетку в карточке.`,
+        ),
       })
     }
   }
@@ -256,8 +274,11 @@ export function insights(ctx: Ctx): Insight[] {
   if (best) {
     out.push({
       tone: 'green',
-      title: `Апта көшбасшысы: «${best.product.name}»`,
-      text: `7 күнде ${money(best.t.profit)} таза пайда әкелді (маржа ${pct(best.margin)}). Жарнама бюджетін осы тауарға бағыттаңыз.`,
+      title: t(`Апта көшбасшысы: «${pname(best.product, ctx.lang)}»`, `Лидер недели: «${pname(best.product, ctx.lang)}»`),
+      text: t(
+        `7 күнде ${money(best.t.profit)} таза пайда әкелді (маржа ${pct(best.margin)}). Жарнама бюджетін осы тауарға бағыттаңыз.`,
+        `Принёс ${money(best.t.profit)} чистой прибыли за 7 дней (маржа ${pct(best.margin)}). Направьте рекламный бюджет на этот товар.`,
+      ),
     })
   }
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Badge, Card, Filters, MpDot, PageHeader, Segmented, cn } from '../components/ui'
 import { MP_LIST } from '../lib/data'
 import { money, num, pct } from '../lib/format'
+import { pname } from '../lib/i18n'
 import { periodRange, productRows, stockRows, type ProductRow } from '../lib/metrics'
 import { useStore } from '../lib/store'
 
@@ -10,7 +11,7 @@ type View = 'all' | 'loss' | 'top' | 'illiquid'
 const marginTone = (m: number, units: number) => (units === 0 ? 'slate' : m < 0 ? 'red' : m < 0.1 ? 'yellow' : 'green')
 
 export default function Products() {
-  const { ctx, mp, period, settings, update } = useStore()
+  const { ctx, mp, period, settings, update, t } = useStore()
   const [view, setView] = useState<View>('all')
 
   const rows = useMemo(() => productRows(ctx, mp, periodRange(period)), [ctx, mp, period])
@@ -25,10 +26,17 @@ export default function Products() {
   }, [rows, view, days])
 
   const setCost = (id: string, cost: number) => update({ costOverrides: { ...settings.costOverrides, [id]: cost } })
+  const sold = t('Сатылды', 'Продано')
+  const perUnit = t('1 данадан', 'С 1 шт.')
+  const profit = t('Таза пайда', 'Чистая прибыль')
+  const costLabel = t('Өзіндік құн', 'Себестоимость')
 
   return (
     <>
-      <PageHeader title="Тауарлар және unit-экономика" subtitle="Қай тауар ақша әкеледі, қайсысы минусқа жұмыс істейді">
+      <PageHeader
+        title={t('Тауарлар және unit-экономика', 'Товары и unit-экономика')}
+        subtitle={t('Қай тауар ақша әкеледі, қайсысы минусқа жұмыс істейді', 'Какой товар приносит деньги, а какой работает в минус')}
+      >
         <Filters />
       </PageHeader>
 
@@ -37,10 +45,10 @@ export default function Products() {
           value={view}
           onChange={setView}
           options={[
-            { value: 'all', label: 'Барлығы' },
-            { value: 'loss', label: 'Минустағы тауарлар' },
-            { value: 'top', label: 'Ең табысты TOP-10' },
-            { value: 'illiquid', label: 'Өтімділігі төмен' },
+            { value: 'all', label: t('Барлығы', 'Все') },
+            { value: 'loss', label: t('Минустағы тауарлар', 'Товары в минусе') },
+            { value: 'top', label: t('Ең табысты TOP-10', 'TOP-10 по прибыли') },
+            { value: 'illiquid', label: t('Өтімділігі төмен', 'Неликвид') },
           ]}
         />
       </div>
@@ -50,15 +58,15 @@ export default function Products() {
         <table className="w-full text-sm">
           <thead className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3 font-medium">Тауар</th>
-              <th className="px-3 py-3 text-right font-medium">Сатылды</th>
-              <th className="px-3 py-3 text-right font-medium">Түсім</th>
-              <th className="px-3 py-3 text-right font-medium">Өзіндік құн</th>
-              <th className="px-3 py-3 text-right font-medium">Шығындар*</th>
-              <th className="px-3 py-3 text-right font-medium">1 данадан</th>
-              <th className="px-3 py-3 text-right font-medium">Маржа</th>
+              <th className="px-4 py-3 font-medium">{t('Тауар', 'Товар')}</th>
+              <th className="px-3 py-3 text-right font-medium">{sold}</th>
+              <th className="px-3 py-3 text-right font-medium">{t('Түсім', 'Выручка')}</th>
+              <th className="px-3 py-3 text-right font-medium">{costLabel}</th>
+              <th className="px-3 py-3 text-right font-medium">{t('Шығындар*', 'Расходы*')}</th>
+              <th className="px-3 py-3 text-right font-medium">{perUnit}</th>
+              <th className="px-3 py-3 text-right font-medium">{t('Маржа', 'Маржа')}</th>
               <th className="px-3 py-3 text-right font-medium">ROI</th>
-              <th className="px-4 py-3 text-right font-medium">Таза пайда</th>
+              <th className="px-4 py-3 text-right font-medium">{profit}</th>
             </tr>
           </thead>
           <tbody>
@@ -88,7 +96,10 @@ export default function Products() {
           </tbody>
         </table>
         <div className="border-t border-slate-100 px-4 py-2 text-xs text-slate-400">
-          * Комиссия + логистика + қайтарымдар + жарнама. Өзіндік құнды өзгертуге болады: пайда бірден қайта есептеледі.
+          {t(
+            '* Комиссия + логистика + қайтарымдар + жарнама. Өзіндік құнды өзгертуге болады: пайда бірден қайта есептеледі.',
+            '* Комиссия + логистика + возвраты + реклама. Себестоимость можно изменить: прибыль пересчитается сразу.',
+          )}
         </div>
       </Card>
 
@@ -101,27 +112,28 @@ export default function Products() {
               <Badge tone={marginTone(r.margin, r.t.units)}>{r.t.units ? pct(r.margin) : '—'}</Badge>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2 text-xs text-slate-500">
-              <div>Сатылды<div className="text-sm font-semibold text-slate-900">{num(r.t.units)}</div></div>
-              <div>1 данадан<div className={cn('text-sm font-semibold', r.unitProfit < 0 ? 'text-rose-600' : 'text-slate-900')}>{money(r.unitProfit)}</div></div>
-              <div>Таза пайда<div className={cn('text-sm font-semibold', r.t.profit < 0 ? 'text-rose-600' : 'text-emerald-700')}>{money(r.t.profit)}</div></div>
+              <div>{sold}<div className="text-sm font-semibold text-slate-900">{num(r.t.units)}</div></div>
+              <div>{perUnit}<div className={cn('text-sm font-semibold', r.unitProfit < 0 ? 'text-rose-600' : 'text-slate-900')}>{money(r.unitProfit)}</div></div>
+              <div>{profit}<div className={cn('text-sm font-semibold', r.t.profit < 0 ? 'text-rose-600' : 'text-emerald-700')}>{money(r.t.profit)}</div></div>
             </div>
             <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-              Өзіндік құн
+              {costLabel}
               <CostInput value={r.product.cost} onChange={(v) => setCost(r.product.id, v)} />
             </div>
           </Card>
         ))}
       </div>
 
-      {shown.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Бұл сүзгі бойынша тауар жоқ 🎉</p>}
+      {shown.length === 0 && <p className="py-10 text-center text-sm text-slate-500">{t('Бұл сүзгі бойынша тауар жоқ 🎉', 'По этому фильтру товаров нет 🎉')}</p>}
     </>
   )
 }
 
 function Name({ r }: { r: ProductRow }) {
+  const { lang } = useStore()
   return (
     <div>
-      <div className="font-medium">{r.product.name}</div>
+      <div className="font-medium">{pname(r.product, lang)}</div>
       <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-400">
         {r.product.sku}
         {MP_LIST.filter((m) => r.product.listings[m]).map((m) => (

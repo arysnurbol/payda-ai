@@ -27,7 +27,7 @@ export function InsightItem({ i }: { i: Insight }) {
 }
 
 export default function Dashboard() {
-  const { ctx, mp, period } = useStore()
+  const { ctx, mp, period, t } = useStore()
 
   const cur = useMemo(() => totals(ctx, mp, periodRange(period)), [ctx, mp, period])
   const prev = useMemo(() => totals(ctx, mp, prevRange(periodRange(period))), [ctx, mp, period])
@@ -37,28 +37,33 @@ export default function Dashboard() {
 
   const pie = MP_LIST.map((m) => ({ name: MP_INFO[m].short, value: Math.round(byMp[m].revenue), color: MP_INFO[m].color }))
   const pieTotal = pie.reduce((s, p) => s + p.value, 0)
+  const profitLabel = t('Таза пайда', 'Чистая прибыль')
+  const revenueLabel = t('Түсім', 'Выручка')
 
   const breakdown = [
-    { label: 'Өзіндік құн', value: cur.cogs, color: 'bg-slate-400' },
-    { label: 'Маркетплейс комиссиясы', value: cur.commission, color: 'bg-violet-400' },
-    { label: 'Логистика', value: cur.logistics, color: 'bg-sky-400' },
-    { label: 'Жарнама', value: cur.ads, color: 'bg-amber-400' },
-    { label: 'Қайтарымдар', value: cur.returns, color: 'bg-rose-400' },
-    { label: 'Салық', value: cur.tax, color: 'bg-indigo-400' },
-    { label: 'Таза пайда', value: cur.profit, color: 'bg-emerald-500' },
+    { label: t('Өзіндік құн', 'Себестоимость'), value: cur.cogs, color: 'bg-slate-400' },
+    { label: t('Маркетплейс комиссиясы', 'Комиссия маркетплейса'), value: cur.commission, color: 'bg-violet-400' },
+    { label: t('Логистика', 'Логистика'), value: cur.logistics, color: 'bg-sky-400' },
+    { label: t('Жарнама', 'Реклама'), value: cur.ads, color: 'bg-amber-400' },
+    { label: t('Қайтарымдар', 'Возвраты'), value: cur.returns, color: 'bg-rose-400' },
+    { label: t('Салық', 'Налог'), value: cur.tax, color: 'bg-indigo-400' },
+    { label: profitLabel, value: cur.profit, color: 'bg-emerald-500', total: true },
   ]
 
   return (
     <>
-      <PageHeader title="Бизнес пульсі" subtitle="Бүгін қанша таза пайда таптыңыз және қай жерде мәселе бар">
+      <PageHeader
+        title={t('Бизнес пульсі', 'Пульс бизнеса')}
+        subtitle={t('Бүгін қанша таза пайда таптыңыз және қай жерде мәселе бар', 'Сколько чистой прибыли вы заработали и где проблемы')}
+      >
         <Filters />
       </PageHeader>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Kpi label="Таза пайда" value={money(cur.profit)} delta={change(cur.profit, prev.profit)} accent={cur.profit >= 0 ? 'green' : 'red'} />
-        <Kpi label="Түсім" value={money(cur.revenue)} delta={change(cur.revenue, prev.revenue)} hint={`${cur.units} дана`} />
-        <Kpi label="Маржа" value={pct(margin(cur))} hint={`бұрын ${pct(margin(prev))}`} />
-        <Kpi label="Салық қоры" value={money(cur.tax)} hint={`түсімнің ${pct(ctx.taxRate, 0)}`} />
+        <Kpi label={profitLabel} value={money(cur.profit)} delta={change(cur.profit, prev.profit)} accent={cur.profit >= 0 ? 'green' : 'red'} />
+        <Kpi label={revenueLabel} value={money(cur.revenue)} delta={change(cur.revenue, prev.revenue)} hint={`${cur.units} ${t('дана', 'шт.')}`} />
+        <Kpi label={t('Маржа', 'Маржа')} value={pct(margin(cur))} hint={`${t('бұрын', 'ранее')} ${pct(margin(prev))}`} />
+        <Kpi label={t('Салық қоры', 'Резерв на налог')} value={money(cur.tax)} hint={t(`түсімнің ${pct(ctx.taxRate, 0)}`, `${pct(ctx.taxRate, 0)} от выручки`)} />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -66,12 +71,12 @@ export default function Dashboard() {
           <CardTitle
             right={
               <div className="flex gap-3 text-xs text-slate-500">
-                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-300" />Түсім</span>
-                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" />Таза пайда</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-300" />{revenueLabel}</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" />{profitLabel}</span>
               </div>
             }
           >
-            Күн сайынғы динамика
+            {t('Күн сайынғы динамика', 'Динамика по дням')}
           </CardTitle>
           <div className="h-64">
             <ResponsiveContainer>
@@ -84,8 +89,8 @@ export default function Dashboard() {
                 </defs>
                 <CartesianGrid stroke="#f1f5f9" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={false} />
-                <YAxis tickFormatter={moneyShort} tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={false} />
-                <Tooltip formatter={(v, n) => [money(Number(v)), n === 'revenue' ? 'Түсім' : 'Таза пайда']} />
+                <YAxis tickFormatter={(v) => moneyShort(v, t)} tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={false} />
+                <Tooltip formatter={(v, n) => [money(Number(v)), n === 'revenue' ? revenueLabel : profitLabel]} />
                 <Area isAnimationActive={false} dataKey="revenue" stroke="#cbd5e1" fill="#f1f5f9" strokeWidth={2} />
                 <Area isAnimationActive={false} dataKey="profit" stroke="#10b981" fill="url(#gp)" strokeWidth={2.5} />
               </AreaChart>
@@ -94,7 +99,7 @@ export default function Dashboard() {
         </Card>
 
         <Card>
-          <CardTitle>Маркетплейс үлесі (түсім)</CardTitle>
+          <CardTitle>{t('Маркетплейс үлесі (түсім)', 'Доля маркетплейсов (выручка)')}</CardTitle>
           <div className="relative h-44">
             <ResponsiveContainer>
               <PieChart>
@@ -107,8 +112,8 @@ export default function Dashboard() {
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <div className="text-xs text-slate-500">Барлығы</div>
-              <div className="text-sm font-bold">{moneyShort(pieTotal)} ₸</div>
+              <div className="text-xs text-slate-500">{t('Барлығы', 'Всего')}</div>
+              <div className="text-sm font-bold">{moneyShort(pieTotal, t)} ₸</div>
             </div>
           </div>
           <div className="mt-2 space-y-2">
@@ -122,7 +127,7 @@ export default function Dashboard() {
                 </span>
               </div>
             ))}
-            <div className="text-right text-[11px] text-slate-400">оң жақта: таза пайда</div>
+            <div className="text-right text-[11px] text-slate-400">{t('оң жақта: таза пайда', 'справа: чистая прибыль')}</div>
           </div>
         </Card>
       </div>
@@ -132,12 +137,12 @@ export default function Dashboard() {
           <CardTitle
             right={
               <Link to="/app/assistant" className="text-xs font-semibold text-emerald-700 hover:underline">
-                AI-ға сұрақ қою →
+                {t('AI-ға сұрақ қою →', 'Спросить AI →')}
               </Link>
             }
           >
             <span className="flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4 text-emerald-600" /> AI-кеңесші: күннің басты ескертулері
+              <Sparkles className="h-4 w-4 text-emerald-600" /> {t('AI-кеңесші: күннің басты ескертулері', 'AI-советник: главное за день')}
             </span>
           </CardTitle>
           <div className="space-y-2">
@@ -148,12 +153,12 @@ export default function Dashboard() {
         </Card>
 
         <Card className="lg:col-span-2">
-          <CardTitle>Түсім қайда кетеді</CardTitle>
+          <CardTitle>{t('Түсім қайда кетеді', 'Куда уходит выручка')}</CardTitle>
           <div className="space-y-3">
             {breakdown.map((b) => (
               <div key={b.label}>
                 <div className="mb-1 flex justify-between text-sm">
-                  <span className={b.label === 'Таза пайда' ? 'font-semibold' : 'text-slate-600'}>{b.label}</span>
+                  <span className={b.total ? 'font-semibold' : 'text-slate-600'}>{b.label}</span>
                   <span className="tabular-nums">
                     {money(b.value)} <span className="text-xs text-slate-400">{cur.revenue ? pct(b.value / cur.revenue, 0) : ''}</span>
                   </span>
