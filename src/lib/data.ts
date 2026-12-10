@@ -3,10 +3,30 @@
 export type MP = 'kaspi' | 'wb' | 'ozon'
 export const MP_LIST: MP[] = ['kaspi', 'wb', 'ozon']
 
-export const MP_INFO: Record<MP, { name: string; short: string; color: string; commission: number; returnFee: number }> = {
-  kaspi: { name: 'Kaspi.kz', short: 'Kaspi', color: '#F14635', commission: 0.12, returnFee: 600 },
-  wb: { name: 'Wildberries', short: 'WB', color: '#A73AFD', commission: 0.2, returnFee: 900 },
-  ozon: { name: 'Ozon', short: 'Ozon', color: '#005BFF', commission: 0.19, returnFee: 800 },
+export const MP_INFO: Record<MP, { name: string; short: string; color: string; returnFee: number }> = {
+  kaspi: { name: 'Kaspi.kz', short: 'Kaspi', color: '#F14635', returnFee: 600 },
+  wb: { name: 'Wildberries', short: 'WB', color: '#A73AFD', returnFee: 900 },
+  ozon: { name: 'Ozon', short: 'Ozon', color: '#005BFF', returnFee: 800 },
+}
+
+export type Category = 'electronics' | 'home' | 'apparel' | 'beauty' | 'kids'
+export const CATEGORIES: Category[] = ['electronics', 'home', 'apparel', 'beauty', 'kids']
+export const CATEGORY_NAME: Record<Category, [kk: string, ru: string]> = {
+  electronics: ['Электроника', 'Электроника'],
+  home: ['Үйге арналған тауарлар', 'Товары для дома'],
+  apparel: ['Киім мен аяқ киім', 'Одежда и обувь'],
+  beauty: ['Сұлулық және күтім', 'Красота и уход'],
+  kids: ['Балалар тауарлары', 'Детские товары'],
+}
+
+export type Commissions = Record<MP, Record<Category, number>>
+
+// Шамамен алынған демо-мөлшерлемелер: нақты ставка санатқа және маркетплейс тарифіне байланысты,
+// сондықтан сатушы оларды Баптауларда өзгерте алады.
+export const DEFAULT_COMMISSIONS: Commissions = {
+  kaspi: { electronics: 0.1, home: 0.12, apparel: 0.15, beauty: 0.12, kids: 0.12 },
+  wb: { electronics: 0.17, home: 0.2, apparel: 0.25, beauty: 0.22, kids: 0.2 },
+  ozon: { electronics: 0.15, home: 0.19, apparel: 0.24, beauty: 0.2, kids: 0.18 },
 }
 
 export interface Listing {
@@ -22,7 +42,7 @@ export interface Product {
   sku: string
   name: string
   nameRu: string
-  category: 'electronics' | 'home' | 'apparel' | 'beauty' | 'kids'
+  category: Category
   cost: number
   stock: number
   listings: Partial<Record<MP, Listing>>
@@ -87,7 +107,7 @@ export const PRODUCTS: Product[] = [
     listings: { kaspi: l([16990, 900, 3]), wb: l([15990, 1300, 4]), ozon: l([16490, 1200, 2]) } },
 ]
 
-const RETURN_REASONS: Record<Product['category'], string[]> = {
+const RETURN_REASONS: Record<Category, string[]> = {
   apparel: ['Өлшемі кіші', 'Өлшемі кіші', 'Өлшемі үлкен', 'Түсі суреттегідей емес'],
   electronics: ['Ақаулы / жұмыс істемейді', 'Қаптамасы жыртылған', 'Сипаттамаға сәйкес емес'],
   home: ['Қаптамасы жыртылған', 'Сапасы нашар', 'Ойымды өзгерттім'],

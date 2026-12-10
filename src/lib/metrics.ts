@@ -1,4 +1,4 @@
-import { MP_INFO, MP_LIST, type MP, type Order, type Product } from './data'
+import { MP_INFO, MP_LIST, type Commissions, type MP, type Order, type Product } from './data'
 import { money, pct } from './format'
 import { pname, reasonText, translator, type Lang, type T } from './i18n'
 
@@ -27,6 +27,7 @@ export interface Ctx {
   byId: Map<string, Product>
   orders: Order[]
   taxRate: number
+  commissions: Commissions
   lang: Lang
 }
 
@@ -50,7 +51,7 @@ const empty = (): Totals => ({
   revenue: 0, commission: 0, logistics: 0, returns: 0, ads: 0, cogs: 0, tax: 0, profit: 0,
 })
 
-function add(t: Totals, o: Order, p: Product, taxRate: number) {
+function add(t: Totals, o: Order, p: Product, ctx: Ctx) {
   t.orders++
   if (o.status === 'cancelled') {
     t.cancelled++
@@ -68,11 +69,11 @@ function add(t: Totals, o: Order, p: Product, taxRate: number) {
     return
   }
   const revenue = o.price * o.qty
-  const commission = revenue * MP_INFO[o.mp].commission
+  const commission = revenue * ctx.commissions[o.mp][p.category]
   const logistics = li.logistics * o.qty
   const ads = revenue * li.adShare
   const cogs = p.cost * o.qty
-  const tax = revenue * taxRate
+  const tax = revenue * ctx.taxRate
   t.units += o.qty
   t.revenue += revenue
   t.commission += commission
@@ -90,14 +91,14 @@ export function totals(ctx: Ctx, mp: MpFilter, range: Range, productId?: string)
   const t = empty()
   for (const o of ctx.orders) {
     if (!inRange(o, range) || !matchMp(o, mp) || (productId && o.productId !== productId)) continue
-    add(t, o, ctx.byId.get(o.productId)!, ctx.taxRate)
+    add(t, o, ctx.byId.get(o.productId)!, ctx)
   }
   return t
 }
 
 export function totalsByMp(ctx: Ctx, range: Range): Record<MP, Totals> {
   const res = { kaspi: empty(), wb: empty(), ozon: empty() }
-  for (const o of ctx.orders) if (inRange(o, range)) add(res[o.mp], o, ctx.byId.get(o.productId)!, ctx.taxRate)
+  for (const o of ctx.orders) if (inRange(o, range)) add(res[o.mp], o, ctx.byId.get(o.productId)!, ctx)
   return res
 }
 
@@ -111,7 +112,7 @@ export function dailySeries(ctx: Ctx, mp: MpFilter, days: number) {
   const buckets = Array.from({ length: days }, empty)
   for (const o of ctx.orders) {
     if (o.day >= days || !matchMp(o, mp)) continue
-    add(buckets[o.day], o, ctx.byId.get(o.productId)!, ctx.taxRate)
+    add(buckets[o.day], o, ctx.byId.get(o.productId)!, ctx)
   }
   return buckets
     .map((t, day) => ({ day, label: dayLabel(day), revenue: Math.round(t.revenue), profit: Math.round(t.profit) }))
@@ -138,7 +139,7 @@ export function productRows(ctx: Ctx, mp: MpFilter, range: Range): ProductRow[] 
     if (!inRange(o, range) || !matchMp(o, mp)) continue
     let t = map.get(o.productId)
     if (!t) map.set(o.productId, (t = empty()))
-    add(t, o, ctx.byId.get(o.productId)!, ctx.taxRate)
+    add(t, o, ctx.byId.get(o.productId)!, ctx)
   }
   return ctx.products
     .filter((p) => mp === 'all' || p.listings[mp])
@@ -188,10 +189,10 @@ export function stockRows(ctx: Ctx): StockRow[] {
 export const stockTone = (daysLeft: number) => (daysLeft <= 3 ? 'red' : daysLeft <= 7 ? 'yellow' : daysLeft > 60 ? 'slate' : 'green')
 
 /** Мақсатты маржаға жету үшін қажет баға (қайтарымдар ескерілген), ...90 ₸-ге дөңгелектенген. */
-export function recommendedPrice(p: Product, mp: MP, taxRate: number, target = 0.1) {
+export function recommendedPrice(ctx: Ctx, p: Product, mp: MP, target = 0.1) {
   const li = p.listings[mp]!
   const returnsPerSold = (li.returnRate / (1 - li.returnRate)) * (2 * li.logistics + MP_INFO[mp].returnFee)
-  const price = (p.cost + li.logistics + returnsPerSold) / (1 - MP_INFO[mp].commission - li.adShare - taxRate - target)
+  const price = (p.cost + li.logistics + returnsPerSold) / (1 - ctx.commissions[mp][p.category] - li.adShare - ctx.taxRate - target)
   return Math.ceil(price / 100) * 100 - 10
 }
 
@@ -216,7 +217,7 @@ export function insights(ctx: Ctx): Insight[] {
       if (tot.revenue === 0) continue
       const m = margin(tot)
       if (m < 0.05) {
-        const rec = recommendedPrice(p, mp, ctx.taxRate)
+        const rec = recommendedPrice(ctx, p, mp)
         const name = `${MP_INFO[mp].short}: «${pname(p, ctx.lang)}»`
         const price = money(p.listings[mp]!.price)
         out.push({

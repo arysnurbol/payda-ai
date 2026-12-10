@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { generateOrders, PRODUCTS, type MP } from './data'
+import { DEFAULT_COMMISSIONS, generateOrders, PRODUCTS, type Commissions, type MP } from './data'
 import { translator, type Lang, type T } from './i18n'
 import type { Ctx, MpFilter, Period } from './metrics'
 
 interface Settings {
   taxRate: number
+  commissions: Commissions
   tokens: Record<MP, string>
   costOverrides: Record<string, number>
   delisted: string[]
@@ -12,6 +13,7 @@ interface Settings {
 
 const DEFAULTS: Settings = {
   taxRate: 0.04,
+  commissions: DEFAULT_COMMISSIONS,
   tokens: { kaspi: '', wb: '', ozon: '' },
   costOverrides: {},
   delisted: [],
@@ -60,8 +62,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const ctx = useMemo<Ctx>(() => {
     const products = PRODUCTS.map((p) => ({ ...p, cost: settings.costOverrides[p.id] ?? p.cost }))
-    return { products, byId: new Map(products.map((p) => [p.id, p])), orders: ORDERS, taxRate: settings.taxRate, lang }
-  }, [settings.costOverrides, settings.taxRate, lang])
+    return { products, byId: new Map(products.map((p) => [p.id, p])), orders: ORDERS, taxRate: settings.taxRate, commissions: settings.commissions, lang }
+  }, [settings.costOverrides, settings.taxRate, settings.commissions, lang])
 
   const value: Store = {
     ctx,

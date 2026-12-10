@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { CheckCircle2, Download, Upload } from 'lucide-react'
 import { Card, CardTitle, MpDot, PageHeader, Segmented } from '../components/ui'
-import { MP_INFO, MP_LIST, PRODUCTS, type MP } from '../lib/data'
+import { CATEGORIES, CATEGORY_NAME, DEFAULT_COMMISSIONS, MP_INFO, MP_LIST, PRODUCTS, type Category, type MP } from '../lib/data'
 import { pname } from '../lib/i18n'
 import { useStore } from '../lib/store'
 
@@ -16,6 +16,9 @@ export default function Settings() {
   const [drafts, setDrafts] = useState<Record<MP, string>>(settings.tokens)
   const [csvMsg, setCsvMsg] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
+
+  const setCommission = (mp: MP, c: Category, percent: number) =>
+    update({ commissions: { ...settings.commissions, [mp]: { ...settings.commissions[mp], [c]: percent / 100 } } })
 
   const connect = (mp: MP) => update({ tokens: { ...settings.tokens, [mp]: drafts[mp].trim() } })
   const disconnect = (mp: MP) => {
@@ -52,7 +55,7 @@ export default function Settings() {
     <>
       <PageHeader
         title={t('Баптаулар', 'Настройки')}
-        subtitle={t('3 қадам: API кілттері → салық режимі → өзіндік құн', '3 шага: API-ключи → налоговый режим → себестоимость')}
+        subtitle={t('4 қадам: API кілттері → салық режимі → өзіндік құн → комиссиялар', '4 шага: API-ключи → налоговый режим → себестоимость → комиссии')}
       />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -151,6 +154,56 @@ export default function Settings() {
           {csvMsg && <p className="mt-3 text-sm text-emerald-700">{csvMsg}</p>}
           <button onClick={() => update({ costOverrides: {} })} className="mt-4 text-xs text-slate-400 underline hover:text-slate-600">
             {t('Демо өзіндік құнын қалпына келтіру', 'Сбросить демо-себестоимость')}
+          </button>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardTitle>{t('4. Комиссия мөлшерлемелері', '4. Ставки комиссий')}</CardTitle>
+          <p className="mb-3 text-sm text-slate-500">
+            {t(
+              'Комиссия санатқа қарай әртүрлі. Өз тарифіңізді енгізіңіз: таза пайда мен ұсынылатын баға осы мөлшерлемелермен есептеледі.',
+              'Комиссия зависит от категории. Введите свой тариф: чистая прибыль и рекомендуемая цена считаются по этим ставкам.',
+            )}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate-500">
+                  <th className="py-2 pr-4 font-medium">{t('Санат', 'Категория')}</th>
+                  {MP_LIST.map((mp) => (
+                    <th key={mp} className="px-2 py-2 font-medium">
+                      <span className="flex items-center gap-1.5"><MpDot mp={mp} />{MP_INFO[mp].short}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {CATEGORIES.map((c) => (
+                  <tr key={c} className="border-t border-slate-100">
+                    <td className="py-2 pr-4">{t(...CATEGORY_NAME[c])}</td>
+                    {MP_LIST.map((mp) => (
+                      <td key={mp} className="px-2 py-2">
+                        <span className="flex w-24 items-center rounded-lg ring-1 ring-slate-200 focus-within:ring-emerald-400">
+                          <input
+                            type="number"
+                            min={0}
+                            max={50}
+                            step={0.5}
+                            value={+(settings.commissions[mp][c] * 100).toFixed(2)}
+                            onChange={(e) => setCommission(mp, c, Math.min(50, Math.max(0, Number(e.target.value))))}
+                            className="w-full min-w-0 bg-transparent px-2 py-1.5 tabular-nums outline-none"
+                          />
+                          <span className="pr-2 text-slate-400">%</span>
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button onClick={() => update({ commissions: DEFAULT_COMMISSIONS })} className="mt-4 text-xs text-slate-400 underline hover:text-slate-600">
+            {t('Демо мөлшерлемелерді қалпына келтіру', 'Сбросить демо-ставки')}
           </button>
         </Card>
       </div>

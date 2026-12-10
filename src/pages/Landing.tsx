@@ -24,7 +24,7 @@ import {
 import { Logo } from '../components/AppLayout'
 import { LangSwitch, MpDot, Segmented, cn } from '../components/ui'
 import { tgLink } from '../lib/contact'
-import { MP_INFO, MP_LIST, type MP } from '../lib/data'
+import { CATEGORIES, CATEGORY_NAME, DEFAULT_COMMISSIONS, MP_INFO, MP_LIST, type Category, type MP } from '../lib/data'
 import { money, moneyShort, pct } from '../lib/format'
 import { pname, type T } from '../lib/i18n'
 import { dailySeries, insights, margin, stockRows, totals, totalsByMp } from '../lib/metrics'
@@ -353,20 +353,22 @@ const TARGET_MARGIN = 0.1
 function ProfitCalculator() {
   const { t } = useStore()
   const [mp, setMp] = useState<MP>('wb')
+  const [category, setCategory] = useState<Category>('home')
   const [price, setPrice] = useState(6990)
   const [cost, setCost] = useState(3900)
   const [logistics, setLogistics] = useState(1600)
   const [adsPct, setAdsPct] = useState(6)
 
-  const commission = price * MP_INFO[mp].commission
+  const rate = DEFAULT_COMMISSIONS[mp][category]
+  const commission = price * rate
   const ads = (price * adsPct) / 100
   const tax = price * TAX
   const profit = price - commission - logistics - ads - tax - cost
   const m = price > 0 ? profit / price : 0
-  const rec = Math.ceil((cost + logistics) / (1 - MP_INFO[mp].commission - adsPct / 100 - TAX - TARGET_MARGIN) / 100) * 100 - 10
+  const rec = Math.ceil((cost + logistics) / (1 - rate - adsPct / 100 - TAX - TARGET_MARGIN) / 100) * 100 - 10
 
   const rows = [
-    { label: t(`Комиссия ${MP_INFO[mp].short} (${pct(MP_INFO[mp].commission, 0)})`, `Комиссия ${MP_INFO[mp].short} (${pct(MP_INFO[mp].commission, 0)})`), v: commission, c: 'bg-violet-400' },
+    { label: t(`Комиссия ${MP_INFO[mp].short} (${pct(rate, 0)})`, `Комиссия ${MP_INFO[mp].short} (${pct(rate, 0)})`), v: commission, c: 'bg-violet-400' },
     { label: t('Логистика', 'Логистика'), v: logistics, c: 'bg-sky-400' },
     { label: t(`Жарнама (${adsPct}%)`, `Реклама (${adsPct}%)`), v: ads, c: 'bg-amber-400' },
     { label: t('Салық (4%)', 'Налог (4%)'), v: tax, c: 'bg-indigo-400' },
@@ -392,6 +394,16 @@ function ProfitCalculator() {
             />
           </div>
         </div>
+        <label className="block">
+          <span className="text-sm font-medium text-slate-600">{t('Санат', 'Категория')}</span>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as Category)}
+            className="mt-1.5 w-full rounded-xl bg-white px-4 py-3 font-semibold ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-emerald-500"
+          >
+            {CATEGORIES.map((c) => <option key={c} value={c}>{t(...CATEGORY_NAME[c])}</option>)}
+          </select>
+        </label>
         <div className="grid grid-cols-2 gap-4">
           <NumberField label={t('Сату бағасы', 'Цена продажи')} value={price} onChange={setPrice} suffix="₸" />
           <NumberField label={t('Өзіндік құн', 'Себестоимость')} value={cost} onChange={setCost} suffix="₸" />
@@ -400,8 +412,8 @@ function ProfitCalculator() {
         </div>
         <p className="text-xs text-slate-400">
           {t(
-            'Комиссия мөлшерлемелері орташа алынған. Payda әр тауардың нақты комиссиясы мен логистикасын маркетплейстен өзі алады.',
-            'Ставки комиссий усреднены. Payda сам получает фактическую комиссию и логистику каждого товара из маркетплейса.',
+            'Комиссия санаттың орташа мөлшерлемесімен алынған. Payda әр тауардың нақты комиссиясы мен логистикасын маркетплейстен өзі алады.',
+            'Комиссия взята по средней ставке категории. Payda сам получает фактическую комиссию и логистику каждого товара из маркетплейса.',
           )}
         </p>
       </div>
